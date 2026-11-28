@@ -5663,6 +5663,14 @@ int spng_set_trns(spng_ctx *ctx, struct spng_trns *trns)
 
         ctx->trns.n_type3_entries = trns->n_type3_entries;
         memcpy(ctx->trns.type3_alpha, trns->type3_alpha, trns->n_type3_entries);
+
+        /* Merge tRNS alpha into palette entries so the header palette is
+           complete - this guarantees the container transparency table and
+           actual palette index references stay consistent, and that
+           non-transparent palette / RGBA encoding keeps original bytes. */
+        uint32_t j;
+        for(j=0; j < trns->n_type3_entries; j++)
+            ctx->plte.entries[j].alpha = trns->type3_alpha[j];
     }
     else return SPNG_ETRNS_COLOR_TYPE;
 
