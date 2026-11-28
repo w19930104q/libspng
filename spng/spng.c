@@ -3277,11 +3277,13 @@ static int update_row_info(spng_ctx *ctx)
     }
     else
     {
-        ri->row_num++;
         ri->scanline_idx++;
     }
 
-    if(interlacing) ri->row_num = adam7_y_start[ri->pass] + ri->scanline_idx * adam7_y_delta[ri->pass];
+    if(interlacing)
+        ri->row_num = adam7_y_start[ri->pass] + ri->scanline_idx * adam7_y_delta[ri->pass];
+    else
+        ri->row_num++;
 
     return 0;
 }
