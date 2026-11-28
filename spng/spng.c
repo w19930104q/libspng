@@ -610,6 +610,7 @@ static int calculate_subimages(struct spng_ctx *ctx)
     {
         sub[0].width = ihdr->width;
         sub[0].height = ihdr->height;
+        memset(&sub[1], 0, sizeof(sub[0]) * 6);
     }
 
     int i;
@@ -755,7 +756,20 @@ static int is_critical_chunk(struct spng_chunk *chunk)
 
 static int decode_err(spng_ctx *ctx, int err)
 {
-    ctx->state = SPNG_STATE_INVALID;
+    ctx->state = SPNG_STATE_INIT;
+
+    ctx->data = NULL;
+    ctx->png_base = NULL;
+    ctx->bytes_left = 0;
+    ctx->data_size = 0;
+
+    memset(&ctx->ihdr, 0, sizeof(ctx->ihdr));
+    memset(ctx->subimage, 0, sizeof(ctx->subimage));
+
+    ctx->bytes_per_pixel = 0;
+    ctx->pixel_size = 0;
+    ctx->widest_pass = 0;
+    ctx->last_pass = 0;
 
     return err;
 }
