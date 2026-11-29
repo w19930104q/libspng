@@ -755,7 +755,37 @@ static int is_critical_chunk(struct spng_chunk *chunk)
 
 static int decode_err(spng_ctx *ctx, int err)
 {
-    ctx->state = SPNG_STATE_INVALID;
+    /* Reset image parameters so a failed decode doesn't pollute the next */
+    memset(&ctx->ihdr, 0, sizeof(ctx->ihdr));
+
+    /* Reset chunk tracking bitfields */
+    memset(&ctx->file, 0, sizeof(ctx->file));
+    memset(&ctx->stored, 0, sizeof(ctx->stored));
+    memset(&ctx->prev_stored, 0, sizeof(ctx->prev_stored));
+
+    /* Free allocated decode buffers */
+    spng__free(ctx, ctx->scanline_buf);
+    spng__free(ctx, ctx->prev_scanline_buf);
+    spng__free(ctx, ctx->row_buf);
+    spng__free(ctx, ctx->gamma_lut16);
+
+    ctx->scanline_buf = NULL;
+    ctx->prev_scanline_buf = NULL;
+    ctx->row_buf = NULL;
+    ctx->gamma_lut16 = NULL;
+    ctx->gamma_lut = NULL;
+
+    /* End inflate if active */
+    if(ctx->inflate)
+    {
+        inflateEnd(&ctx->zstream);
+        ctx->inflate = 0;
+    }
+
+    /* Reset data pointer to allow a new buffer to be set */
+    ctx->data = NULL;
+
+    ctx->state = SPNG_STATE_INIT;
 
     return err;
 }
