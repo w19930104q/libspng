@@ -33,6 +33,20 @@ test_exe = executable('testsuite', 'testsuite.c', dependencies : test_deps)
 
 test('info', test_exe, args : 'info')
 
+# Progressive + palette-tRNS + interlaced decode consistency test
+progressive_trns_test_exe = executable('progressive_trns_test',
+    'progressive_trns_test.c',
+    dependencies : [ spng_dep ]
+)
+test('progressive_trns', progressive_trns_test_exe)
+
+# Palette + tRNS encode-decode roundtrip with stride
+regression_palette_trns_stride_exe = executable('regression_palette_trns_stride',
+    'regression_palette_trns_stride.c',
+    dependencies : [ spng_dep ]
+)
+test('palette_trns_stride', regression_palette_trns_stride_exe)
+
 cpp_exe = executable('cpp_exe', 'test.cpp', dependencies : spng_dep)
 test('cpp_test', cpp_exe)
 

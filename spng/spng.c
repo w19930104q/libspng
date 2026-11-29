@@ -610,6 +610,7 @@ static int calculate_subimages(struct spng_ctx *ctx)
     {
         sub[0].width = ihdr->width;
         sub[0].height = ihdr->height;
+        memset(&sub[1], 0, sizeof(sub[0]) * 6);
     }
 
     int i;
@@ -755,7 +756,20 @@ static int is_critical_chunk(struct spng_chunk *chunk)
 
 static int decode_err(spng_ctx *ctx, int err)
 {
-    ctx->state = SPNG_STATE_INVALID;
+    ctx->state = SPNG_STATE_INIT;
+
+    ctx->data = NULL;
+    ctx->png_base = NULL;
+    ctx->bytes_left = 0;
+    ctx->data_size = 0;
+
+    memset(&ctx->ihdr, 0, sizeof(ctx->ihdr));
+    memset(ctx->subimage, 0, sizeof(ctx->subimage));
+
+    ctx->bytes_per_pixel = 0;
+    ctx->pixel_size = 0;
+    ctx->widest_pass = 0;
+    ctx->last_pass = 0;
 
     return err;
 }
@@ -3277,11 +3291,13 @@ static int update_row_info(spng_ctx *ctx)
     }
     else
     {
-        ri->row_num++;
         ri->scanline_idx++;
     }
 
-    if(interlacing) ri->row_num = adam7_y_start[ri->pass] + ri->scanline_idx * adam7_y_delta[ri->pass];
+    if(interlacing)
+        ri->row_num = adam7_y_start[ri->pass] + ri->scanline_idx * adam7_y_delta[ri->pass];
+    else
+        ri->row_num++;
 
     return 0;
 }
@@ -5663,6 +5679,14 @@ int spng_set_trns(spng_ctx *ctx, struct spng_trns *trns)
 
         ctx->trns.n_type3_entries = trns->n_type3_entries;
         memcpy(ctx->trns.type3_alpha, trns->type3_alpha, trns->n_type3_entries);
+
+        /* Merge tRNS alpha into palette entries so the header palette is
+           complete - this guarantees the container transparency table and
+           actual palette index references stay consistent, and that
+           non-transparent palette / RGBA encoding keeps original bytes. */
+        uint32_t j;
+        for(j=0; j < trns->n_type3_entries; j++)
+            ctx->plte.entries[j].alpha = trns->type3_alpha[j];
     }
     else return SPNG_ETRNS_COLOR_TYPE;
 

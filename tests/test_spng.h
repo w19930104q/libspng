@@ -189,3 +189,59 @@ err:
 }
 
 #endif /* TEST_SPNG_H */
+
+
+/* One-shot decode variant (no progressive flag). Used to verify that
+   progressive and one-shot decoding produce identical output for
+   interlaced palette+trns PNGs. */
+static unsigned char *getimage_spng_oneshot(spng_ctx *ctx, size_t *out_size, int fmt, int flags)
+{
+    int r;
+    size_t siz;
+    unsigned char *out = NULL;
+    struct spng_ihdr ihdr;
+
+    r = spng_get_ihdr(ctx, &ihdr);
+
+    if(r)
+    {
+        printf("spng_get_ihdr() error: %s\n", spng_strerror(r));
+        goto err;
+    }
+
+    r = spng_decoded_image_size(ctx, fmt, &siz);
+    if(r)
+    {
+        printf("spng_decoded_image_size() error: %s\n", spng_strerror(r));
+        goto err;
+    }
+
+    *out_size = siz;
+
+    out = calloc(1, siz);
+    if(out == NULL) goto err;
+
+    r = spng_decode_image(ctx, out, siz, fmt, flags);
+
+    if(r)
+    {
+        printf("spng_decode_image() (oneshot) error: %s\n", spng_strerror(r));
+        goto err;
+    }
+
+    r = spng_get_time(ctx, NULL);
+
+    if(r == SPNG_ECHUNKAVAIL || r == SPNG_EINVAL) r = 0;
+
+    if(r)
+    {
+        printf("error at end of image: %s\n", spng_strerror(r));
+        goto err;
+    }
+
+    return out;
+
+err:
+    if(out != NULL) free(out);
+    return NULL;
+}
