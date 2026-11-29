@@ -33,6 +33,12 @@ test_exe = executable('testsuite', 'testsuite.c', dependencies : test_deps)
 
 test('info', test_exe, args : 'info')
 
+regression_palette_trns_stride_exe = executable('regression_palette_trns_stride',
+    'regression_palette_trns_stride.c',
+    dependencies : spng_dep
+)
+test('regression_palette_trns_stride', regression_palette_trns_stride_exe)
+
 cpp_exe = executable('cpp_exe', 'test.cpp', dependencies : spng_dep)
 test('cpp_test', cpp_exe)
 
